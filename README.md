@@ -1,0 +1,161 @@
+# ClaimDesk
+
+A take-home case study for a Junior Forward Deployed Engineer role.  
+ClaimDesk is a full-stack expense-claims web application with:
+
+- **REST API** (FastAPI + SQLAlchemy 2 + PostgreSQL)
+- **Role-Based Access Control** (EMPLOYEE, MANAGER, FINANCE, ADMIN)
+- **React SPA** served by the same FastAPI process
+- **Agentic AI Review Assistant** powered by Gemini function calling (read-only, prompt-injection resistant)
+
+---
+
+## Architecture (5 lines)
+
+FastAPI serves both the API (at `/api`) and the built React SPA (at `/`).  
+JWT tokens (8-hour, HS256) authenticate every request.  
+SQLAlchemy ORM manages a PostgreSQL database; SQLite is used for local dev & tests.  
+All RBAC logic lives in one file (`permissions.py`) — the UI renders only what the server authorises.  
+The AI review loop calls Gemini with declared tools; each tool enforces the same RBAC predicates.
+
+---
+
+## Seed Logins
+
+All demo accounts use the password **`Demo@12345`**.
+
+| Name | Email | Role | Reports to |
+|---|---|---|---|
+| Neha Iyer | `neha@claimdesk.test` | MANAGER | (none) |
+| Rohan Das | `rohan@claimdesk.test` | MANAGER | (none) |
+| Priya Nair | `priya@claimdesk.test` | EMPLOYEE | Neha |
+| Arjun Menon | `arjun@claimdesk.test` | EMPLOYEE | Neha |
+| Kabir Joshi | `kabir@claimdesk.test` | EMPLOYEE | Rohan |
+| Meera Pillai | `meera@claimdesk.test` | FINANCE | (none) |
+| Asha Kapoor | `asha@claimdesk.test` | ADMIN | (none) |
+
+---
+
+## Local Setup
+
+### Prerequisites
+- Python 3.11+
+- Node.js 18+
+- (Optional) PostgreSQL — SQLite works for local dev
+
+### Backend
+
+```bash
+cd backend
+
+# 1. Create a virtual environment (optional but recommended)
+python -m venv .venv
+.venv\Scripts\activate      # Windows
+source .venv/bin/activate   # macOS/Linux
+
+# 2. Install dependencies
+pip install -r requirements.txt
+
+# 3. Configure environment
+cp ../.env.example .env
+# Edit .env — set DATABASE_URL, JWT_SECRET, GEMINI_API_KEY
+
+# 4. Seed the database (also runs automatically on startup when SEED_ON_STARTUP=true)
+python -m app.seed
+
+# 5. Start the API
+uvicorn app.main:app --reload --port 8000
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev    # dev server proxies /api to localhost:8000
+```
+
+Then visit http://localhost:5173
+
+### Environment Variables
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `DATABASE_URL` | Yes | `sqlite:///./claimdesk.db` | SQLAlchemy connection string |
+| `JWT_SECRET` | Yes | (default; change in prod!) | HS256 signing secret |
+| `GEMINI_API_KEY` | For AI | — | Gemini API key |
+| `GEMINI_MODEL` | No | `gemini-2.5-flash` | Gemini model name |
+| `SEED_ON_STARTUP` | No | `true` | Seed DB on first startup |
+
+---
+
+## Running Tests
+
+```bash
+cd backend
+set PYTHONPATH=.                  # Windows
+export PYTHONPATH=.               # macOS/Linux
+set SEED_ON_STARTUP=false
+python -m pytest -v tests/
+```
+
+Tests use an **in-memory SQLite** database; no external services are needed.  
+The Gemini client is fully mocked — no `GEMINI_API_KEY` required for tests.
+
+Coverage: 24 tests covering auth, permissions (all 4 roles), state machine transitions, claims CRUD, error ordering (401→404→403→422→409), AI review loop, tool RBAC, and 503 error handling.
+
+---
+
+## API Documentation
+
+Swagger UI: http://localhost:8000/docs  
+OpenAPI JSON: http://localhost:8000/openapi.json
+
+### Key Endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/auth/login` | Get JWT token |
+| GET | `/api/auth/me` | Current user profile |
+| POST | `/api/claims` | Submit a new claim |
+| GET | `/api/claims` | List visible claims (optional `?status=` filter) |
+| GET | `/api/claims/{id}` | Get single claim |
+| POST | `/api/claims/{id}/approve` | Approve claim |
+| POST | `/api/claims/{id}/reject` | Reject claim (body: `{"reason":"…"}`) |
+| POST | `/api/claims/{id}/pay` | Mark claim paid (Finance only) |
+| POST | `/api/claims/{id}/ai-review` | Run AI policy review |
+| GET | `/api/claims/{id}/ai-review` | Get latest stored AI review |
+
+---
+
+## Deployment (Render + Neon)
+
+### 1. Create a Neon PostgreSQL database
+- Sign up at https://neon.tech
+- Create a project and copy the connection string (choose `psycopg3` / pooler URL)
+
+### 2. Create a Render Web Service
+- Connect your GitHub repo
+- Set **Build Command**: `cd frontend && npm ci && npm run build && cd .. && pip install -r backend/requirements.txt`
+- Set **Start Command**: `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT`
+- Set **Environment Variables** in the Render dashboard:
+  - `DATABASE_URL` → Neon connection string
+  - `JWT_SECRET` → random 64-char secret
+  - `GEMINI_API_KEY` → your Gemini API key
+  - `GEMINI_MODEL` → `gemini-2.5-flash`
+  - `SEED_ON_STARTUP` → `true` (set to `false` after first deploy)
+
+Alternatively, see `render.yaml` for infrastructure-as-code configuration.
+
+---
+
+## What I Would Do With More Time
+
+- **Deterministic policy pre-checks** (`policy.py` logic run server-side before the LLM) to cross-validate AI recommendations and catch obvious violations without API calls.
+- **Pagination** on the claims list (cursor-based for PostgreSQL).
+- **Audit log** table recording every status change with actor, timestamp, and before/after status.
+- **Refresh tokens** and shorter JWT expiry (15 min access, 7-day refresh).
+- **Rate limiting** on the AI review endpoint (per-user throttle).
+- **Itemised line items** so a claim can have multiple expense lines (supporting partial alcohol reimbursement).
+- **End-to-end tests** with Playwright against the running app.
+- **Receipt upload** to object storage (Cloudflare R2 / S3) with signed URL generation.

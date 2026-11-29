@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: claimdesk
+    env: python
+    buildCommand: "cd frontend && npm ci && npm run build && cd .. && pip install -r backend/requirements.txt"
+    startCommand: "uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: SEED_ON_STARTUP
+        value: "true"
+      - key: PYTHON_VERSION
+        value: 3.11.9
