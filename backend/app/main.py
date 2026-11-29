@@ -60,11 +60,12 @@ if os.path.isdir(dist_dir):
     if os.path.isdir(assets_dir):
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
 
-    @app.get("/{full_path:path}")
+    @app.get("/{full_path:path}", include_in_schema=False)
     async def serve_spa(full_path: str):
         # Don't intercept API or docs routes
-        if full_path.startswith("api") or full_path.startswith("docs") or full_path == "openapi.json":
-            return None
+        if full_path.startswith("api/") or full_path == "api" or full_path == "docs" or full_path.startswith("docs/") or full_path == "openapi.json":
+            from app.errors import AppException
+            raise AppException(status_code=404, code="NOT_FOUND", message="Resource not found")
         file_path = os.path.join(dist_dir, full_path)
         if os.path.isfile(file_path):
             return FileResponse(file_path)
