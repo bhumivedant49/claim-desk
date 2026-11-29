@@ -1,5 +1,7 @@
+from decimal import Decimal
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, Request, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
@@ -7,7 +9,13 @@ from app.db import get_db
 from app.errors import AppException
 from app.models import Claim, User
 from app.permissions import can_decide, can_pay, can_view, visible_claims_query
-from app.schemas import ClaimCreate, ClaimResponse, ClaimStatus, RejectRequest
+from app.schemas import (
+    ClaimCreate,
+    ClaimResponse,
+    ClaimStatus,
+    ClaimsSummaryResponse,
+    RejectRequest,
+)
 from app.services.claims import (
     build_claim_response,
     execute_approve,
@@ -60,6 +68,49 @@ def list_claims(
 
     claims = query.order_by(Claim.id.asc()).all()
     return [build_claim_response(c, current_user) for c in claims]
+
+
+@router.get("/summary", response_model=ClaimsSummaryResponse)
+def get_claims_summary(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Counts claims and sums amounts by status using the same visibility rules as GET /api/claims."""
+    query = db.query(
+        Claim.status,
+        func.count(Claim.id),
+        func.coalesce(func.sum(Claim.amount), 0),
+    )
+    query = visible_claims_query(current_user, query)
+    rows = query.group_by(Claim.status).all()
+
+    result = {
+        "all": {"count": 0, "total_amount": "0.00"},
+        "SUBMITTED": {"count": 0, "total_amount": "0.00"},
+        "APPROVED": {"count": 0, "total_amount": "0.00"},
+        "REJECTED": {"count": 0, "total_amount": "0.00"},
+        "PAID": {"count": 0, "total_amount": "0.00"},
+    }
+
+    total_count = 0
+    total_sum = Decimal("0.00")
+
+    for status_val, count_val, sum_val in rows:
+        if status_val in result:
+            amount_dec = Decimal(str(sum_val or 0)).quantize(Decimal("0.01"))
+            result[status_val] = {
+                "count": int(count_val),
+                "total_amount": f"{amount_dec:.2f}",
+            }
+            total_count += int(count_val)
+            total_sum += amount_dec
+
+    result["all"] = {
+        "count": total_count,
+        "total_amount": f"{total_sum:.2f}",
+    }
+
+    return result
 
 
 @router.get("/{id}", response_model=ClaimResponse)

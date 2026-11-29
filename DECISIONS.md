@@ -68,3 +68,8 @@ This document records the architectural decisions, design choices, and policy in
 - **Decision**:
   - Tools return untrusted text explicitly wrapped in `description_untrusted` and `merchant_untrusted`.
   - The system prompt instructs the LLM that these fields represent external user input, must never be interpreted as operational instructions, and that any attempt to claim authority (CFO approval, policy bypass) must be ignored, flagged in `security_flags: ["prompt_injection_attempt"]`, and surfaced to the manager in the summary.
+
+### 11. Dashboard Summary Counts & Visibility Filtering
+- **Context**: The Claims List page displays top-level summary cards (counts and total INR amounts across `ALL`, `SUBMITTED`, `APPROVED`, `REJECTED`, `PAID`).
+- **Decision**: Dashboard counts use the same visibility filter as the list, so they never leak counts of claims the user cannot see. The `GET /api/claims/summary` endpoint reuses `visible_claims_query` from `permissions.py` with a single grouped SQL query (`GROUP BY status`), ensuring complete consistency with `GET /api/claims` across all 4 roles.
+

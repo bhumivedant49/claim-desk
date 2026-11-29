@@ -1,60 +1,112 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, useCallback } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api.js";
 import ErrorBanner from "../components/ErrorBanner.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
-
-const STATUSES = ["", "SUBMITTED", "APPROVED", "PAID", "REJECTED"];
+import SummaryCards from "../components/SummaryCards.jsx";
 
 function formatINR(amount) {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(amount);
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 2,
+  }).format(amount);
 }
 
 export default function ClaimsListPage() {
-  const [claims, setClaims] = useState([]);
-  const [statusFilter, setStatusFilter] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedStatus = searchParams.get("status") || "";
 
-  async function loadClaims() {
-    setLoading(true);
-    setError(null);
-    const path = statusFilter ? `/claims?status=${statusFilter}` : "/claims";
+  const [claims, setClaims] = useState([]);
+  const [claimsLoading, setClaimsLoading] = useState(true);
+  const [claimsError, setClaimsError] = useState(null);
+
+  const [summary, setSummary] = useState(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [summaryError, setSummaryError] = useState(null);
+
+  const user = JSON.parse(sessionStorage.getItem("user") || "null");
+  const isAdmin = user?.role === "ADMIN";
+
+  const loadSummary = useCallback(async () => {
+    setSummaryLoading(true);
+    setSummaryError(null);
+    const { data, error: err } = await api.get("/claims/summary");
+    setSummaryLoading(false);
+    if (err) {
+      setSummaryError(err);
+      return;
+    }
+    setSummary(data);
+  }, []);
+
+  const loadClaims = useCallback(async () => {
+    setClaimsLoading(true);
+    setClaimsError(null);
+    const path = selectedStatus ? `/claims?status=${selectedStatus}` : "/claims";
     const { data, error: err } = await api.get(path);
-    setLoading(false);
-    if (err) { setError(err); return; }
+    setClaimsLoading(false);
+    if (err) {
+      setClaimsError(err);
+      return;
+    }
     setClaims(data);
+  }, [selectedStatus]);
+
+  useEffect(() => {
+    loadSummary();
+  }, [loadSummary]);
+
+  useEffect(() => {
+    loadClaims();
+  }, [loadClaims]);
+
+  function handleSelectStatus(statusValue) {
+    if (statusValue) {
+      setSearchParams({ status: statusValue });
+    } else {
+      setSearchParams({});
+    }
   }
 
-  useEffect(() => { loadClaims(); }, [statusFilter]);
-
   return (
-    <div>
+    <div className="claims-list-page">
       <div className="page-header">
         <h2>Expense Claims</h2>
         <div className="page-header-actions">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="filter-select"
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>{s || "All Statuses"}</option>
-            ))}
-          </select>
-          <Link to="/claims/new" className="btn btn-primary">+ New Claim</Link>
+          {!isAdmin && (
+            <Link to="/claims/new" className="btn btn-primary">
+              + New Claim
+            </Link>
+          )}
         </div>
       </div>
 
-      <ErrorBanner error={error} onDismiss={() => setError(null)} />
+      {/* Summary Error Banner (if summary request fails, table still renders) */}
+      <ErrorBanner error={summaryError} onDismiss={() => setSummaryError(null)} />
 
-      {loading && <p className="loading-msg">Loading claims…</p>}
+      {/* Top Stat Summary Cards Row (5 Cards) */}
+      <SummaryCards
+        summary={summary}
+        selectedStatus={selectedStatus}
+        onSelectStatus={handleSelectStatus}
+        loading={summaryLoading}
+      />
 
-      {!loading && !error && claims.length === 0 && (
-        <p className="empty-msg">No claims found.</p>
+      {/* Claims Error Banner */}
+      <ErrorBanner error={claimsError} onDismiss={() => setClaimsError(null)} />
+
+      {claimsLoading && <p className="loading-msg">Loading claims…</p>}
+
+      {!claimsLoading && !claimsError && claims.length === 0 && (
+        <p className="empty-msg">
+          {selectedStatus
+            ? `No ${selectedStatus.toLowerCase()} claims found.`
+            : "No claims found."}
+        </p>
       )}
 
-      {!loading && claims.length > 0 && (
+      {!claimsLoading && claims.length > 0 && (
         <table className="claims-table">
           <thead>
             <tr>
@@ -79,7 +131,9 @@ export default function ClaimsListPage() {
                 <td>{c.expense_date}</td>
                 <td><StatusBadge status={c.status} /></td>
                 <td>
-                  <Link to={`/claims/${c.id}`} className="btn btn-sm btn-outline">View</Link>
+                  <Link to={`/claims/${c.id}`} className="btn btn-sm btn-outline">
+                    View
+                  </Link>
                 </td>
               </tr>
             ))}

@@ -102,7 +102,7 @@ python -m pytest -v tests/
 Tests use an **in-memory SQLite** database; no external services are needed.  
 The Gemini client is fully mocked — no `GEMINI_API_KEY` required for tests.
 
-Coverage: 24 tests covering auth, permissions (all 4 roles), state machine transitions, claims CRUD, error ordering (401→404→403→422→409), AI review loop, tool RBAC, and 503 error handling.
+Coverage: 28 tests covering auth, permissions (all 4 roles), state machine transitions, claims CRUD, claims summary counts and role visibility, error ordering (401→404→403→422→409), AI review loop, tool RBAC, and 503 error handling.
 
 ### Manual Verification of Login & Logout Flow
 
@@ -116,6 +116,22 @@ To verify login, logout, and protected route redirection:
 5. Enter http://localhost:5173/claims (or http://localhost:8000/claims) in the browser address bar:
    - Confirm `/claims` immediately redirects to `/login`.
    - Confirm pressing the browser **Back** button does not display any claims data or protected views.
+
+### Manual Verification of Summary Cards & Status Filtering
+
+To verify the dashboard summary-cards row and filter behaviour:
+1. Open http://localhost:5173 (or http://localhost:8000).
+2. Log in as **Priya Nair**:
+   - Confirm the 5 stat cards appear at the top in order: `ALL CLAIMS`, `SUBMITTED`, `APPROVED`, `REJECTED`, `PAID`.
+   - Verify initial counts: `ALL CLAIMS` shows 3, `SUBMITTED` shows 3, and `APPROVED`, `REJECTED`, `PAID` show 0 (with muted styling).
+   - Verify each card shows formatted INR amounts.
+   - Verify the old "All Statuses" dropdown is completely removed.
+3. Click the **APPROVED** card:
+   - Confirm the card receives the highlighted active state (`aria-pressed="true"`).
+   - Confirm the URL updates to `?status=APPROVED`.
+   - Confirm the claims table displays the empty state ("No approved claims found.").
+4. Click the **ALL CLAIMS** card:
+   - Confirm the filter clears (`?status=` is removed), and all 3 submitted claims reappear in the table.
 
 ---
 
@@ -132,6 +148,7 @@ OpenAPI JSON: http://localhost:8000/openapi.json
 | GET | `/api/auth/me` | Current user profile |
 | POST | `/api/claims` | Submit a new claim |
 | GET | `/api/claims` | List visible claims (optional `?status=` filter) |
+| GET | `/api/claims/summary` | Dashboard counts and total INR amounts by status (reuses visibility query) |
 | GET | `/api/claims/{id}` | Get single claim |
 | POST | `/api/claims/{id}/approve` | Approve claim |
 | POST | `/api/claims/{id}/reject` | Reject claim (body: `{"reason":"…"}`) |

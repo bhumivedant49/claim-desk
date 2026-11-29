@@ -5,10 +5,14 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.auth import create_access_token
+from app.config import settings
 from app.db import Base, get_db
 from app.main import app
 from app.models import User
 from app.seed import seed_database
+
+# Ensure mock tests run against Gemini mock without real OpenRouter calls
+settings.OPENROUTER_API_KEY = None
 
 # Create an in-memory SQLite database using StaticPool
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"

@@ -119,6 +119,19 @@ class ClaimResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class StatusSummary(BaseModel):
+    count: int = 0
+    total_amount: str = "0.00"
+
+
+class ClaimsSummaryResponse(BaseModel):
+    all: StatusSummary
+    SUBMITTED: StatusSummary
+    APPROVED: StatusSummary
+    REJECTED: StatusSummary
+    PAID: StatusSummary
+
+
 # --- AI Review Schemas ---
 
 class AIReviewViolation(BaseModel):

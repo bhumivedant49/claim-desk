@@ -214,3 +214,88 @@ def test_create_claim_validation(client, auth_headers):
     assert data["status"] == "SUBMITTED"
     assert data["amount"] == 350.50
     assert data["display_ref"].startswith("C-")
+
+
+def test_claims_summary_unauthorized(client):
+    resp = client.get("/api/claims/summary")
+    assert resp.status_code == 401
+    assert resp.json()["error"]["code"] == "UNAUTHORIZED"
+
+
+def test_claims_summary_employee(client, auth_headers, db):
+    # Ensure clean state for seed claims (id 1-8 only, claim 1 reset to SUBMITTED)
+    db.query(Claim).filter(Claim.id > 8).delete()
+    c1 = db.query(Claim).filter(Claim.id == 1).first()
+    c1.status = "SUBMITTED"
+    c1.decided_by_id = None
+    c1.decided_at = None
+    c1.rejection_reason = None
+    db.commit()
+
+    headers = auth_headers("priya@claimdesk.test")
+    resp = client.get("/api/claims/summary", headers=headers)
+    assert resp.status_code == 200
+    data = resp.json()
+
+    # Priya has 3 claims (C-01, C-02, C-08), all SUBMITTED
+    assert data["all"]["count"] == 3
+    assert data["SUBMITTED"]["count"] == 3
+    assert data["APPROVED"]["count"] == 0
+    assert data["REJECTED"]["count"] == 0
+    assert data["PAID"]["count"] == 0
+
+    # Count matches list endpoint for each status
+    for st in ["SUBMITTED", "APPROVED", "REJECTED", "PAID"]:
+        list_resp = client.get(f"/api/claims?status={st}", headers=headers)
+        assert len(list_resp.json()) == data[st]["count"]
+
+
+def test_claims_summary_manager(client, auth_headers):
+    headers = auth_headers("neha@claimdesk.test")
+    resp = client.get("/api/claims/summary", headers=headers)
+    assert resp.status_code == 200
+    data = resp.json()
+
+    # Neha sees own (C-07) + Priya's (C-01, C-02, C-08) + Arjun's (C-03)
+    # None of Kabir's claims are included
+    list_all = client.get("/api/claims", headers=headers).json()
+    assert data["all"]["count"] == len(list_all)
+
+    for st in ["SUBMITTED", "APPROVED", "REJECTED", "PAID"]:
+        list_st = client.get(f"/api/claims?status={st}", headers=headers).json()
+        assert data[st]["count"] == len(list_st)
+
+
+def test_claims_summary_finance_visibility(client, auth_headers, db):
+    meera_headers = auth_headers("meera@claimdesk.test")
+    asha_headers = auth_headers("asha@claimdesk.test")
+
+    # Ensure claim 7 is SUBMITTED
+    claim7 = db.query(Claim).filter(Claim.id == 7).first()
+    claim7.status = "SUBMITTED"
+    claim7.decided_by_id = None
+    claim7.decided_at = None
+    db.commit()
+
+    # Finance sees 0 SUBMITTED for others' claims
+    resp_before = client.get("/api/claims/summary", headers=meera_headers)
+    assert resp_before.status_code == 200
+    data_before = resp_before.json()
+    assert data_before["SUBMITTED"]["count"] == 0
+
+    # Admin approves claim 7
+    resp_approve = client.post("/api/claims/7/approve", headers=asha_headers)
+    assert resp_approve.status_code == 200
+
+    # After approval, Finance sees APPROVED count increased, but SUBMITTED remains 0
+    resp_after = client.get("/api/claims/summary", headers=meera_headers)
+    assert resp_after.status_code == 200
+    data_after = resp_after.json()
+    assert data_after["SUBMITTED"]["count"] == 0
+    assert data_after["APPROVED"]["count"] == data_before["APPROVED"]["count"] + 1
+
+    # Reset claim 7
+    claim7.status = "SUBMITTED"
+    claim7.decided_by_id = None
+    claim7.decided_at = None
+    db.commit()
