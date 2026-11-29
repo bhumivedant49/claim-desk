@@ -10,13 +10,115 @@ ClaimDesk is a full-stack expense-claims web application with:
 
 ---
 
-## Architecture (5 lines)
+## System Architecture
+
+![System Architecture](docs/images/system-architecture.png)
 
 FastAPI serves both the API (at `/api`) and the built React SPA (at `/`).  
 JWT tokens (8-hour, HS256) authenticate every request.  
 SQLAlchemy ORM manages a PostgreSQL database; SQLite is used for local dev & tests.  
 All RBAC logic lives in one file (`permissions.py`) — the UI renders only what the server authorises.  
-The AI review loop calls Gemini with declared tools; each tool enforces the same RBAC predicates.
+The AI review loop calls Gemini / OpenRouter with declared tools; each tool enforces the same RBAC predicates.
+
+<details>
+<summary>View Architecture Diagram (Mermaid)</summary>
+
+```mermaid
+flowchart TD
+    Client["React UI<br/><small>HTTPS + JWT bearer token</small>"]
+
+    subgraph Service["Render web service (FastAPI)"]
+        Auth["Auth middleware: verify JWT"]
+        
+        subgraph APICore["API core"]
+            CRouter["Claims router<br/><small>Submit, list, approve, pay</small>"]
+            CService["Claims service<br/><small>Business logic</small>"]
+        end
+
+        subgraph AIPath["AI path"]
+            AIRouter["AI review router<br/><small>Run and read reviews</small>"]
+            AIAgent["AI agent loop<br/><small>Tool loop, max 6 steps</small>"]
+        end
+
+        Perm["Permission layer<br/><small>RBAC rules + status machine</small>"]
+    end
+
+    LLM["LLM API<br/><small>OpenRouter / Gemini</small>"]
+    DB[("Neon Postgres<br/><small>users, claims, ai_reviews</small>")]
+
+    Client --> Auth
+    Auth --> CRouter
+    Auth --> AIRouter
+    CRouter --> CService
+    AIRouter --> AIAgent
+    AIAgent <--> LLM
+    CService --> Perm
+    AIAgent --> Perm
+    Perm --> DB
+
+    classDef core fill:#dcfce7,stroke:#16a34a,stroke-width:1px,color:#14532d;
+    classDef ai fill:#ede9fe,stroke:#8b5cf6,stroke-width:1px,color:#4c1d95;
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,stroke-width:1px,color:#1e293b;
+
+    class CRouter,CService,Auth,Perm core;
+    class AIRouter,AIAgent ai;
+    class Client,LLM,DB ext;
+```
+
+</details>
+
+---
+
+## Database Schema (ER Diagram)
+
+![ER Diagram](docs/images/er-diagram.png)
+
+<details>
+<summary>View Entity-Relationship Diagram (Mermaid)</summary>
+
+```mermaid
+erDiagram
+    users {
+        int id PK
+        string name
+        string email UK
+        string password_hash
+        string role "EMPLOYEE, MANAGER, FINANCE, ADMIN"
+        int manager_id FK "nullable self-ref"
+    }
+
+    claims {
+        int id PK
+        int owner_id FK "users.id"
+        string category "MEALS, TRAVEL, OTHER"
+        decimal amount "numeric INR"
+        date expense_date
+        string merchant
+        string description "untrusted user input"
+        boolean receipt_attached
+        string status "SUBMITTED, APPROVED, REJECTED, PAID"
+        int decided_by_id FK "users.id (nullable)"
+        int paid_by_id FK "users.id (nullable)"
+        timestamp created_at
+    }
+
+    ai_reviews {
+        int id PK
+        int claim_id FK "claims.id"
+        int requested_by_id FK "users.id"
+        json result_json
+        timestamp created_at
+    }
+
+    users ||--o{ users : "manages (self-ref)"
+    users ||--o{ claims : "owns (1:N)"
+    users ||--o{ claims : "decides (nullable)"
+    users ||--o{ claims : "pays (nullable)"
+    users ||--o{ ai_reviews : "requests"
+    claims ||--o{ ai_reviews : "has (1:N)"
+```
+
+</details>
 
 ---
 
