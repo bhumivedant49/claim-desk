@@ -35,20 +35,85 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0 1.5rem;
-  height: 56px;
+  min-height: 56px;
   background: var(--color-primary);
   color: #fff;
   box-shadow: var(--shadow);
+  gap: 1rem;
 }
-.navbar-brand { color: #fff; text-decoration: none; font-size: 1.25rem; font-weight: 700; }
-.navbar-right { display: flex; align-items: center; gap: 1rem; }
-.navbar-user { font-size: 0.9rem; opacity: .9; }
+.navbar-brand {
+  color: #fff;
+  text-decoration: none;
+  font-size: 1.25rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.navbar-user {
+  font-size: 0.9rem;
+  opacity: .95;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.navbar-bullet {
+  opacity: 0.6;
+}
 .role-badge {
   font-size: 0.75rem;
   background: rgba(255,255,255,.2);
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 99px;
   font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.btn-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease-in-out;
+}
+.btn-logout:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+.btn-logout:active {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+@media (max-width: 640px) {
+  .navbar {
+    padding: 0.5rem 1rem;
+    min-height: 52px;
+  }
+  .navbar-right {
+    gap: 0.6rem;
+  }
+  .navbar-user {
+    font-size: 0.82rem;
+  }
+  .btn-logout {
+    padding: 0.28rem 0.65rem;
+    font-size: 0.8rem;
+  }
 }
 
 /* ---- Page layout ---- */

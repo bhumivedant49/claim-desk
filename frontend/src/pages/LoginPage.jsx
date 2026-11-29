@@ -13,7 +13,7 @@ const SEED_USERS = [
   { label: "Asha Kapoor (Admin)", email: "asha@claimdesk.test" },
 ];
 
-export default function LoginPage() {
+export default function LoginPage({ onLoginSuccess }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +29,10 @@ export default function LoginPage() {
     if (err) { setError(err); return; }
     sessionStorage.setItem("token", data.access_token);
     sessionStorage.setItem("user", JSON.stringify(data.user));
-    navigate("/");
+    if (onLoginSuccess) {
+      onLoginSuccess();
+    }
+    navigate("/", { replace: true });
   }
 
   function quickLogin(seedEmail) {

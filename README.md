@@ -104,6 +104,19 @@ The Gemini client is fully mocked — no `GEMINI_API_KEY` required for tests.
 
 Coverage: 24 tests covering auth, permissions (all 4 roles), state machine transitions, claims CRUD, error ordering (401→404→403→422→409), AI review loop, tool RBAC, and 503 error handling.
 
+### Manual Verification of Login & Logout Flow
+
+To verify login, logout, and protected route redirection:
+1. Open http://localhost:5173/login (or http://localhost:8000/login when served by FastAPI).
+2. Log in as **Priya Nair** (click quick-login `Priya Nair (Employee)` or enter `priya@claimdesk.test` with password `Demo@12345`).
+3. Confirm you land on `/` (claims list) and see the blue top bar with `Priya Nair • EMPLOYEE` and the white-outlined **Logout** button on the right.
+4. Click **Logout**:
+   - Confirm you immediately land on `/login`.
+   - Confirm `token` and `user` are removed from `sessionStorage`.
+5. Enter http://localhost:5173/claims (or http://localhost:8000/claims) in the browser address bar:
+   - Confirm `/claims` immediately redirects to `/login`.
+   - Confirm pressing the browser **Back** button does not display any claims data or protected views.
+
 ---
 
 ## API Documentation
