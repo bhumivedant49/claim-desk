@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api.js";
 import ErrorBanner from "../components/ErrorBanner.jsx";
@@ -19,6 +19,18 @@ export default function LoginPage({ onLoginSuccess }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem("claimdesk_theme") || "light";
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("claimdesk_theme", theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -42,6 +54,16 @@ export default function LoginPage({ onLoginSuccess }) {
 
   return (
     <div className="login-container">
+      <button
+        type="button"
+        className="btn-theme-toggle login-theme-btn"
+        onClick={toggleTheme}
+        aria-label={`Switch to ${theme === "dark" ? "Light" : "Dark"} mode`}
+        title={`Switch to ${theme === "dark" ? "Light" : "Dark"} mode`}
+      >
+        {theme === "dark" ? "☀️ Light" : "🌙 Dark"}
+      </button>
+
       <div className="login-card">
         <h1 className="login-title">ClaimDesk</h1>
         <p className="login-subtitle">Expense Claims Management</p>
