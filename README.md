@@ -12,7 +12,7 @@ ClaimDesk is a full-stack expense-claims web application with:
 
 ## System Architecture
 
-![System Architecture](docs/images/system-architecture.png)
+![System Architecture](docs/images/system-architecture.jpg)
 
 FastAPI serves both the API (at `/api`) and the built React SPA (at `/`).  
 JWT tokens (8-hour, HS256) authenticate every request.  
@@ -71,7 +71,7 @@ flowchart TD
 
 ## Database Schema (ER Diagram)
 
-![ER Diagram](docs/images/er-diagram.png)
+![ER Diagram](docs/images/er-diagram.jpg)
 
 <details>
 <summary>View Entity-Relationship Diagram (Mermaid)</summary>
