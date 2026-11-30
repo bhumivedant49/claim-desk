@@ -12,15 +12,12 @@ ClaimDesk is a full-stack expense-claims web application with:
 
 ## System Architecture
 
-![System Architecture](docs/images/system-architecture.jpg)
-
 FastAPI serves both the API (at `/api`) and the built React SPA (at `/`).  
 JWT tokens (8-hour, HS256) authenticate every request.  
 SQLAlchemy ORM manages a PostgreSQL database; SQLite is used for local dev & tests.  
 All RBAC logic lives in one file (`permissions.py`) — the UI renders only what the server authorises.  
 The AI review loop calls Gemini / OpenRouter with declared tools; each tool enforces the same RBAC predicates.
 
-<details>
 <summary>View Architecture Diagram (Mermaid)</summary>
 
 ```mermaid
@@ -65,15 +62,11 @@ flowchart TD
     class Client,LLM,DB ext;
 ```
 
-</details>
 
 ---
 
 ## Database Schema (ER Diagram)
 
-![ER Diagram](docs/images/er-diagram.jpg)
-
-<details>
 <summary>View Entity-Relationship Diagram (Mermaid)</summary>
 
 ```mermaid
@@ -118,7 +111,6 @@ erDiagram
     claims ||--o{ ai_reviews : "has (1:N)"
 ```
 
-</details>
 
 ---
 
@@ -185,8 +177,8 @@ Then visit http://localhost:5173
 |---|---|---|---|
 | `DATABASE_URL` | Yes | `sqlite:///./claimdesk.db` | SQLAlchemy connection string |
 | `JWT_SECRET` | Yes | (default; change in prod!) | HS256 signing secret |
-| `GEMINI_API_KEY` | For AI | — | Gemini API key |
-| `GEMINI_MODEL` | No | `gemini-2.5-flash` | Gemini model name |
+| `OPENROUTER_API_KEY` | For AI | — | API key |
+| `OPENROUTER_MODEL` | No | `x-ai/grok-4.1-fast` | model name |
 | `SEED_ON_STARTUP` | No | `true` | Seed DB on first startup |
 
 ---
@@ -257,27 +249,6 @@ OpenAPI JSON: http://localhost:8000/openapi.json
 | POST | `/api/claims/{id}/pay` | Mark claim paid (Finance only) |
 | POST | `/api/claims/{id}/ai-review` | Run AI policy review |
 | GET | `/api/claims/{id}/ai-review` | Get latest stored AI review |
-
----
-
-## Deployment (Render + Neon)
-
-### 1. Create a Neon PostgreSQL database
-- Sign up at https://neon.tech
-- Create a project and copy the connection string (choose `psycopg3` / pooler URL)
-
-### 2. Create a Render Web Service
-- Connect your GitHub repo
-- Set **Build Command**: `cd frontend && npm ci && npm run build && cd .. && pip install -r backend/requirements.txt`
-- Set **Start Command**: `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT`
-- Set **Environment Variables** in the Render dashboard:
-  - `DATABASE_URL` → Neon connection string
-  - `JWT_SECRET` → random 64-char secret
-  - `GEMINI_API_KEY` → your Gemini API key
-  - `GEMINI_MODEL` → `gemini-2.5-flash`
-  - `SEED_ON_STARTUP` → `true` (set to `false` after first deploy)
-
-Alternatively, see `render.yaml` for infrastructure-as-code configuration.
 
 ---
 
