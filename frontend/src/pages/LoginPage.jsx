@@ -4,16 +4,6 @@ import { api } from "../api.js";
 import ErrorBanner from "../components/ErrorBanner.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 
-const SEED_USERS = [
-  { label: "Priya Nair (Employee)", email: "priya@claimdesk.test" },
-  { label: "Arjun Menon (Employee)", email: "arjun@claimdesk.test" },
-  { label: "Kabir Joshi (Employee)", email: "kabir@claimdesk.test" },
-  { label: "Neha Iyer (Manager)", email: "neha@claimdesk.test" },
-  { label: "Rohan Das (Manager)", email: "rohan@claimdesk.test" },
-  { label: "Meera Pillai (Finance)", email: "meera@claimdesk.test" },
-  { label: "Asha Kapoor (Admin)", email: "asha@claimdesk.test" },
-];
-
 export default function LoginPage({ onLoginSuccess }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -36,11 +26,6 @@ export default function LoginPage({ onLoginSuccess }) {
     navigate("/", { replace: true });
   }
 
-  function quickLogin(seedEmail) {
-    setEmail(seedEmail);
-    setPassword("Demo@12345");
-  }
-
   return (
     <div className="login-container">
       <ThemeToggle className="login-theme-toggle" />
@@ -58,6 +43,7 @@ export default function LoginPage({ onLoginSuccess }) {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder="e.g. priya@claimdesk.test"
               required
               autoFocus
             />
@@ -68,6 +54,7 @@ export default function LoginPage({ onLoginSuccess }) {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
               required
             />
           </label>
@@ -75,22 +62,6 @@ export default function LoginPage({ onLoginSuccess }) {
             {loading ? "Signing in…" : "Sign In"}
           </button>
         </form>
-
-        <div className="quick-login">
-          <p>Quick login (demo password: Demo@12345)</p>
-          <div className="quick-login-grid">
-            {SEED_USERS.map((u) => (
-              <button
-                key={u.email}
-                className="btn btn-outline btn-sm"
-                onClick={() => quickLogin(u.email)}
-                type="button"
-              >
-                {u.label}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );

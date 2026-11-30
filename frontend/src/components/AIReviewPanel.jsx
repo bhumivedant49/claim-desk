@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ErrorBanner from "./ErrorBanner.jsx";
 
 const REC_CLASSES = {
   APPROVE: "rec-approve",
@@ -44,11 +45,7 @@ export default function AIReviewPanel({ review, loading, error, onRun, canRun })
       {loading && <p className="loading-msg">Running AI review, please wait…</p>}
 
       {error && (
-        <p className="error-inline">
-          {error.code === "LLM_UNAVAILABLE" || error.code === "LLM_RATE_LIMITED"
-            ? "AI review is temporarily unavailable, please try again."
-            : error.message || "AI review failed."}
-        </p>
+        <ErrorBanner error={error} />
       )}
 
       {!result && !loading && !error && (
