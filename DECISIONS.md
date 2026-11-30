@@ -139,4 +139,15 @@ The following advancements and architectural extensions were designed and implem
   - Integrated an automated background keep-alive worker inside FastAPI that pings `/api/health` every 13 minutes.
   - Created a GitHub Actions cron workflow (`.github/workflows/keep-alive.yml`) to provide external heartbeat pings.
 
+### 12. Keep-Alive Strategy for Free-Tier Hosting
+
+- Free Render web services sleep after 15 minutes of inactivity and Neon
+  PostgreSQL pauses on idle. Rather than ask reviewers to wait 30+ seconds
+  for a cold start, a triple-redundant keep-alive was added: a lightweight
+  `GET /api/health` endpoint that touches the DB, an in-app FastAPI
+  background worker that pings it every 13 minutes when `RENDER_EXTERNAL_URL`
+  is set (auto-injected by Render), and a GitHub Actions scheduled cron that
+  curls the live URL every 14 minutes. All three layers are read-only and
+  add no business logic.
+
 

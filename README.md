@@ -6,7 +6,7 @@ ClaimDesk is a full-stack expense-claims web application with:
 - **REST API** (FastAPI + SQLAlchemy 2 + PostgreSQL)
 - **Role-Based Access Control** (EMPLOYEE, MANAGER, FINANCE, ADMIN)
 - **React SPA** served by the same FastAPI process
-- **Agentic AI Review Assistant** powered by Gemini function calling (read-only, prompt-injection resistant)
+- **Agentic AI Review Assistant** powered by OpenRouter LLM function calling (read-only, prompt-injection resistant)
 
 ---
 
@@ -256,6 +256,25 @@ OpenAPI JSON: http://localhost:8000/openapi.json
 | POST | `/api/claims/{id}/pay` | Mark claim paid (Finance only) |
 | POST | `/api/claims/{id}/ai-review` | Run AI policy review |
 | GET | `/api/claims/{id}/ai-review` | Get latest stored AI review |
+
+---
+
+## Keep-Alive System
+
+Free-tier Render services sleep after 15 minutes of inactivity, and Neon
+PostgreSQL compute pauses on idle. To ensure the live demo is always
+responsive during the review, a triple-redundant keep-alive mechanism was
+implemented:
+
+| Layer | Mechanism | Interval |
+|---|---|---|
+| 1 — Health endpoint | `GET /api/health` runs `SELECT 1` against Neon Postgres, resetting both Render's idle timer and Neon's compute pause simultaneously | On demand |
+| 2 — In-app worker | FastAPI background worker auto-detects `RENDER_EXTERNAL_URL` and pings `/api/health` on a loop | Every 13 min |
+| 3 — GitHub Actions cron | `.github/workflows/keep-alive.yml` curls the live URL from GitHub's infrastructure | Every 14 min |
+
+The 13- and 14-minute intervals are both safely below Render's 15-minute
+sleep threshold. Layers 2 and 3 are independent, so if one fails the other
+keeps the service warm.
 
 ---
 
