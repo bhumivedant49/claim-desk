@@ -113,12 +113,6 @@ export default function ErrorBanner({ error, onDismiss }) {
     (status && STATUS_DEFINITIONS[status]?.title) ||
     (status ? `HTTP ${status}` : "Error");
 
-  // Resolve definition
-  const definition =
-    (errObj.code && CODE_DEFINITIONS[errObj.code]?.definition) ||
-    (status && STATUS_DEFINITIONS[status]?.definition) ||
-    "An unexpected error occurred while communicating with the server.";
-
   // Resolve user-friendly message sentence
   const sentence = errObj.message || "An unexpected error occurred. Please try again.";
 
@@ -148,11 +142,8 @@ export default function ErrorBanner({ error, onDismiss }) {
           </span>
           {errObj.code && <span className="error-code-badge">{errObj.code}</span>}
         </div>
-        <div className="error-banner-definition">
-          <strong>Definition:</strong> {definition}
-        </div>
         <div className="error-banner-message">
-          <strong>Message:</strong> {sentence}
+          {sentence}
         </div>
         {detailList}
       </div>

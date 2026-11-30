@@ -1,15 +1,43 @@
+import asyncio
 from contextlib import asynccontextmanager
+import logging
 import os
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+import httpx
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.db import Base, SessionLocal, engine
+from app.db import Base, SessionLocal, engine, get_db
 from app.errors import register_error_handlers
 from app.routers import auth, claims, ai_review
 from app.seed import seed_database
+
+logger = logging.getLogger("claimdesk.main")
+
+
+async def keep_alive_worker(target_url: str):
+    """
+    Render free tier puts web services to sleep after 15 minutes of inactivity.
+    This background task pings the /api/health endpoint every 13 minutes (780 seconds),
+    which also performs a lightweight query on Neon PostgreSQL to prevent DB sleep.
+    """
+    ping_url = f"{target_url.rstrip('/')}/api/health"
+    logger.info("Keep-alive self-ping task initialized targeting %s", ping_url)
+    # Wait 60 seconds after startup before the first ping
+    await asyncio.sleep(60)
+    while True:
+        try:
+            async with httpx.AsyncClient(timeout=25.0) as client:
+                res = await client.get(ping_url)
+                logger.info("Keep-alive ping sent to %s (status: %d)", ping_url, res.status_code)
+        except Exception as e:
+            logger.warning("Keep-alive ping error: %s", e)
+        # Sleep for 13 minutes
+        await asyncio.sleep(13 * 60)
 
 
 @asynccontextmanager
@@ -22,7 +50,17 @@ async def lifespan(app: FastAPI):
             seed_database(db)
         finally:
             db.close()
+
+    # Automatically activate self-ping keep-alive if running on Render or custom URL configured
+    keep_alive_url = os.environ.get("RENDER_EXTERNAL_URL") or os.environ.get("KEEP_ALIVE_URL")
+    keep_alive_task = None
+    if keep_alive_url:
+        keep_alive_task = asyncio.create_task(keep_alive_worker(keep_alive_url))
+
     yield
+
+    if keep_alive_task:
+        keep_alive_task.cancel()
 
 
 app = FastAPI(
@@ -46,10 +84,27 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Health & Keep-alive endpoint (touches DB to keep Neon PostgreSQL awake)
+@app.get("/api/health", tags=["System"])
+@app.get("/health", tags=["System"])
+def health_check(db: Session = Depends(get_db)):
+    """Health check endpoint that queries the database to keep connection alive."""
+    try:
+        db.execute(text("SELECT 1;"))
+        db_status = "connected"
+    except Exception as e:
+        db_status = f"unhealthy: {str(e)}"
+    return {
+        "status": "ok",
+        "service": "ClaimDesk API",
+        "database": db_status,
+    }
+
 # API Routers
 app.include_router(auth.router, prefix="/api")
 app.include_router(claims.router, prefix="/api")
 app.include_router(ai_review.router, prefix="/api")
+
 
 
 # Frontend Static Files Serving (Production / Render)

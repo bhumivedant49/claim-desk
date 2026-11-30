@@ -6,7 +6,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./claimdesk.db"
     JWT_SECRET: str = "supersecretjwtkeyforclaimdeskapichangeinproduction12345"
     JWT_ALGORITHM: str = "HS256"
-    JWT_EXPIRATION_HOURS: float = 8.0
+    JWT_EXPIRATION_HOURS: float = 1.0
+
 
     # Google Gemini
     GEMINI_API_KEY: Optional[str] = None

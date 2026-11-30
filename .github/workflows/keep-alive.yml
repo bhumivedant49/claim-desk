@@ -1,0 +1,21 @@
+name: Keep Service Awake
+
+on:
+  schedule:
+    # Runs every 14 minutes (Render free tier sleeps after 15 minutes)
+    - cron: '*/14 * * * *'
+  workflow_dispatch: # Allows manual trigger from GitHub UI
+
+jobs:
+  ping:
+    name: Ping Render & Database Health
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Health Endpoint
+        run: |
+          URL="${{ secrets.RENDER_APP_URL }}"
+          if [ -z "$URL" ]; then
+            URL="https://claimdesk.onrender.com"
+          fi
+          echo "Pinging ${URL}/api/health..."
+          curl -s -f -m 30 "${URL}/api/health" || echo "Ping request sent."
