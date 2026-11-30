@@ -159,6 +159,17 @@ def seed_database(db: Session) -> None:
             db.add(claim)
 
     db.commit()
+
+    # If running on PostgreSQL, advance primary key sequences to avoid conflicts on subsequent inserts
+    try:
+        if db.bind and db.bind.dialect.name == "postgresql":
+            from sqlalchemy import text
+            db.execute(text("SELECT setval(pg_get_serial_sequence('claims', 'id'), COALESCE(max(id), 1)) FROM claims;"))
+            db.execute(text("SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE(max(id), 1)) FROM users;"))
+            db.commit()
+    except Exception as e:
+        logger.warning(f"Could not reset PostgreSQL sequences: {e}")
+
     logger.info("Database seeding completed successfully.")
 
 
