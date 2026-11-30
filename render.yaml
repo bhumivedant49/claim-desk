@@ -12,11 +12,7 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_MODEL
-        value: "google/gemma-4-26b-a4b-it:free"
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: "nvidia/nemotron-3-ultra-550b-a55b:free"
       - key: SEED_ON_STARTUP
         value: "true"
       - key: PYTHON_VERSION

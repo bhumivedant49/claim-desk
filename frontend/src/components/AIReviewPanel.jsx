@@ -10,15 +10,38 @@ const REC_CLASSES = {
 function ToolCallRow({ call }) {
   const [open, setOpen] = useState(false);
   return (
-    <li className="tool-call-row">
-      <button className="tool-call-toggle" onClick={() => setOpen((o) => !o)}>
-        <span className={`tool-ok ${call.ok ? "ok" : "fail"}`}>{call.ok ? "✓" : "✗"}</span>
-        {" "}Step {call.step}: <strong>{call.tool}</strong>
-        {" "}<span className="tool-args">{JSON.stringify(call.args)}</span>
-        {" "}{open ? "▲" : "▼"}
+    <li className={`tool-call-row ${open ? "is-open" : ""}`}>
+      <button
+        type="button"
+        className="tool-call-toggle"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+      >
+        <span
+          className={`tool-status-badge ${call.ok ? "status-ok" : "status-fail"}`}
+          title={call.ok ? "Success" : "Failed / Forbidden"}
+        >
+          {call.ok ? "✓" : "✗"}
+        </span>
+        <span className="tool-step-tag">Step {call.step}</span>
+        <code className="tool-name">{call.tool}</code>
+        <span className="tool-args-preview">
+          <code>{JSON.stringify(call.args)}</code>
+        </span>
+        <span className="tool-chevron-icon" aria-hidden="true">
+          {open ? "▲" : "▼"}
+        </span>
       </button>
       {open && (
-        <pre className="tool-result">{JSON.stringify(call.result, null, 2)}</pre>
+        <div className="tool-result-wrapper">
+          <div className="tool-result-header">
+            <span>Result Payload</span>
+            <span className={`tool-result-status ${call.ok ? "ok" : "fail"}`}>
+              {call.ok ? "SUCCESS" : "ERROR / FORBIDDEN"}
+            </span>
+          </div>
+          <pre className="tool-result">{JSON.stringify(call.result, null, 2)}</pre>
+        </div>
       )}
     </li>
   );
@@ -91,8 +114,13 @@ export default function AIReviewPanel({ review, loading, error, onRun, canRun })
           )}
 
           {result.tool_calls && result.tool_calls.length > 0 && (
-            <details className="tool-calls-section">
-              <summary>Tool Calls ({result.tool_calls.length})</summary>
+            <details className="tool-calls-section" defaultOpen={false}>
+              <summary className="tool-calls-summary">
+                <span>Tool Calls</span>
+                <span className="tool-calls-count-badge">
+                  {result.tool_calls.length} {result.tool_calls.length === 1 ? "call" : "calls"}
+                </span>
+              </summary>
               <ul className="tool-calls-list">
                 {result.tool_calls.map((c, i) => (
                   <ToolCallRow key={i} call={c} />

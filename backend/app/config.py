@@ -1,5 +1,12 @@
+import os
 from typing import Optional
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Ensure .env explicitly overrides any stale shell/system environment variables
+for env_path in [".env", "../.env", "backend/.env"]:
+    if os.path.isfile(env_path):
+        load_dotenv(env_path, override=True)
 
 
 class Settings(BaseSettings):
