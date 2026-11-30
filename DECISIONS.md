@@ -6,7 +6,7 @@ This document records the architectural decisions, design choices, and policy in
 
 ### 1. Admin Role Added for Managerless Owners
 - **Context**: Neha Iyer (Manager), Rohan Das (Manager), and Meera Pillai (Finance) report to no one (`manager_id is null`). Under standard manager-hierarchy rules, their submitted expense claims would have no designated approver.
-- **Decision**: An `ADMIN` role (Asha Kapoor, `asha@claimdesk.test`) was added specifically to oversee and review/approve claims submitted by managerless users (`owner.manager_id is null`).
+- **Decision**: An ADMIN user (Asha Kapoor, asha@claimdesk.test) was added as the reporting manager for Neha Iyer, Rohan Das and Meera Pillai. Asha can approve their claims for the same reason any manager can approve a direct report's claim — the reporting line — not because the ADMIN role carries any special blanket approval power.
 - **Known Limitation**: If the Admin submits a claim, there is no higher tier defined in this case study to approve it. The Admin cannot approve their own claim (`can_decide` strictly rejects self-approval). In a broader enterprise setting, a Board or secondary Admin dual-authorization workflow would be introduced.
 
 ### 2. 403 Forbidden vs. 404 Not Found
@@ -36,7 +36,7 @@ This document records the architectural decisions, design choices, and policy in
   - An expense of exactly ₹500.00 does not require a receipt.
 - **P5 (Duplicate Expense Definition)**:
   - Defined strictly as: **same employee + same merchant + same expense_date + same amount**, regardless of differences in description.
-  - When duplicates are detected, the later-submitted claim is flagged with `REJECT` referencing the earlier claim.
+  - When duplicates are detected, the later-submitted claim is flagged with `REJECT` referencing the earlier claim. The assistant may also surface a possible-duplicate flag for near-matches (e.g. same merchant and date but slightly different amount) provided it clearly labels it as a possible duplicate and not a confirmed violation, leaving the final judgement to the manager.
 
 ### 5. Recommendation Logic for AI Review
 - **`REJECT`**: Assigned when an expense is fundamentally non-reimbursable (e.g., duplicate claim under P5).
