@@ -3,26 +3,13 @@
 > 🌐 **Live Application**: [https://claim-desk-dc3a.onrender.com/](https://claim-desk-dc3a.onrender.com/)  
 > 📑 **Interactive API Docs (Swagger)**: [https://claim-desk-dc3a.onrender.com/docs](https://claim-desk-dc3a.onrender.com/docs)
 
-A take-home case study for a Junior Forward Deployed Engineer role.  
-ClaimDesk is a full-stack expense-claims web application deployed live on Render and also runnable locally, featuring:
+ClaimDesk is a full-stack expense-claims web application with:
 
 - **Production Cloud Deployment** on Render backed by Neon PostgreSQL
 - **REST API** (FastAPI + SQLAlchemy 2 + PostgreSQL)
 - **Role-Based Access Control** (EMPLOYEE, MANAGER, FINANCE, ADMIN)
-- **React SPA** served directly by the same FastAPI process
+- **React SPA** served by the same FastAPI process
 - **Agentic AI Review Assistant** powered by OpenRouter LLM function calling (read-only, prompt-injection resistant)
-
----
-
-## Live Deployment
-
-The application is deployed live in production and immediately accessible without any local installation:
-
-- **Live Web App**: [https://claim-desk-dc3a.onrender.com/](https://claim-desk-dc3a.onrender.com/)
-- **Live Swagger UI**: [https://claim-desk-dc3a.onrender.com/docs](https://claim-desk-dc3a.onrender.com/docs)
-- **OpenAPI JSON**: [https://claim-desk-dc3a.onrender.com/openapi.json](https://claim-desk-dc3a.onrender.com/openapi.json)
-
-You can explore all role-based features and the agentic AI reviewer directly on the live deployment using the demo credentials in the [Seed Logins](#seed-logins) section below.
 
 ---
 
@@ -288,7 +275,7 @@ implemented:
 
 | Layer | Mechanism | Target / Interval |
 |---|---|---|
-| 1 — Health endpoint | `GET /api/health` runs `SELECT 1` against Neon Postgres, resetting both Render's idle timer and Neon's compute pause simultaneously | `https://claim-desk-dc3a.onrender.com/api/health` (On demand) |
+| 1 — Health endpoint | `GET /api/health` runs `SELECT 1` against Neon Postgres, resetting both Render's idle timer and Neon's compute pause simultaneously | On demand |
 | 2 — In-app worker | FastAPI background worker auto-detects `RENDER_EXTERNAL_URL` and pings `/api/health` on a loop | Every 13 min |
 | 3 — GitHub Actions cron | `.github/workflows/keep-alive.yml` curls the live URL from GitHub's infrastructure | Every 14 min |
 
