@@ -11,11 +11,11 @@ from app.models import AIReview, Claim, User
 
 
 # ---------------------------------------------------------------------------
-# Helpers to build a fake Gemini response
+# Helpers to build a fake LLM response
 # ---------------------------------------------------------------------------
 
 def _make_fake_final_response(result_dict: dict):
-    """Return a fake Gemini response object whose first candidate contains a text part."""
+    """Return a fake LLM response object whose first candidate contains a text part."""
     fake_part = MagicMock()
     fake_part.function_call = None
     fake_part.text = json.dumps(result_dict)
@@ -32,7 +32,7 @@ def _make_fake_final_response(result_dict: dict):
 
 
 def _make_fake_tool_call_response(tool_name: str, args: dict):
-    """Return a fake Gemini response that asks for one tool call."""
+    """Return a fake LLM response that asks for one tool call."""
     fake_fn_call = MagicMock()
     fake_fn_call.name = tool_name
     fake_fn_call.args = args

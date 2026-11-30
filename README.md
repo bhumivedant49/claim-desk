@@ -1,12 +1,28 @@
 # ClaimDesk
 
-A take-home case study for a Junior Forward Deployed Engineer role.  
-ClaimDesk is a full-stack expense-claims web application with:
+> 🌐 **Live Application**: [https://claim-desk-dc3a.onrender.com/](https://claim-desk-dc3a.onrender.com/)  
+> 📑 **Interactive API Docs (Swagger)**: [https://claim-desk-dc3a.onrender.com/docs](https://claim-desk-dc3a.onrender.com/docs)
 
+A take-home case study for a Junior Forward Deployed Engineer role.  
+ClaimDesk is a full-stack expense-claims web application deployed live on Render and also runnable locally, featuring:
+
+- **Production Cloud Deployment** on Render backed by Neon PostgreSQL
 - **REST API** (FastAPI + SQLAlchemy 2 + PostgreSQL)
 - **Role-Based Access Control** (EMPLOYEE, MANAGER, FINANCE, ADMIN)
-- **React SPA** served by the same FastAPI process
+- **React SPA** served directly by the same FastAPI process
 - **Agentic AI Review Assistant** powered by OpenRouter LLM function calling (read-only, prompt-injection resistant)
+
+---
+
+## Live Deployment
+
+The application is deployed live in production and immediately accessible without any local installation:
+
+- **Live Web App**: [https://claim-desk-dc3a.onrender.com/](https://claim-desk-dc3a.onrender.com/)
+- **Live Swagger UI**: [https://claim-desk-dc3a.onrender.com/docs](https://claim-desk-dc3a.onrender.com/docs)
+- **OpenAPI JSON**: [https://claim-desk-dc3a.onrender.com/openapi.json](https://claim-desk-dc3a.onrender.com/openapi.json)
+
+You can explore all role-based features and the agentic AI reviewer directly on the live deployment using the demo credentials in the [Seed Logins](#seed-logins) section below.
 
 ---
 
@@ -201,27 +217,27 @@ python -m pytest -v tests/
 ```
 
 Tests use an **in-memory SQLite** database; no external services are needed.  
-The Gemini client is fully mocked — no `GEMINI_API_KEY` required for tests.
+The LLM is fully mocked — no `API_KEY` required for tests.
 
 Coverage: 28 tests covering auth, permissions (all 4 roles), state machine transitions, claims CRUD, claims summary counts and role visibility, error ordering (401→404→403→422→409), AI review loop, tool RBAC, and 503 error handling.
 
 ### Manual Verification of Login & Logout Flow
 
-To verify login, logout, and protected route redirection:
-1. Open http://localhost:5173/login (or http://localhost:8000/login when served by FastAPI).
+To verify login, logout, and protected route redirection (can be performed on the live deployment https://claim-desk-dc3a.onrender.com or locally):
+1. Open https://claim-desk-dc3a.onrender.com/login (or http://localhost:5173/login locally).
 2. Log in as **Priya Nair** (click quick-login `Priya Nair (Employee)` or enter `priya@claimdesk.test` with password `Demo@12345`).
 3. Confirm you land on `/` (claims list) and see the blue top bar with `Priya Nair • EMPLOYEE` and the white-outlined **Logout** button on the right.
 4. Click **Logout**:
    - Confirm you immediately land on `/login`.
    - Confirm `token` and `user` are removed from `sessionStorage`.
-5. Enter http://localhost:5173/claims (or http://localhost:8000/claims) in the browser address bar:
+5. Enter https://claim-desk-dc3a.onrender.com/claims (or http://localhost:5173/claims) in the browser address bar:
    - Confirm `/claims` immediately redirects to `/login`.
    - Confirm pressing the browser **Back** button does not display any claims data or protected views.
 
 ### Manual Verification of Summary Cards & Status Filtering
 
 To verify the dashboard summary-cards row and filter behaviour:
-1. Open http://localhost:5173 (or http://localhost:8000).
+1. Open https://claim-desk-dc3a.onrender.com (or http://localhost:5173 locally).
 2. Log in as **Priya Nair**:
    - Confirm the 5 stat cards appear at the top in order: `ALL CLAIMS`, `SUBMITTED`, `APPROVED`, `REJECTED`, `PAID`.
    - Verify initial counts: `ALL CLAIMS` shows 3, `SUBMITTED` shows 3, and `APPROVED`, `REJECTED`, `PAID` show 0 (with muted styling).
@@ -238,8 +254,12 @@ To verify the dashboard summary-cards row and filter behaviour:
 
 ## API Documentation
 
-Swagger UI: http://localhost:8000/docs  
-OpenAPI JSON: http://localhost:8000/openapi.json
+Interactive API specifications and endpoints:
+
+- **Live Swagger UI**: [https://claim-desk-dc3a.onrender.com/docs](https://claim-desk-dc3a.onrender.com/docs)  
+- **Live OpenAPI JSON**: [https://claim-desk-dc3a.onrender.com/openapi.json](https://claim-desk-dc3a.onrender.com/openapi.json)  
+- **Local Swagger UI**: `http://localhost:8000/docs`  
+- **Local OpenAPI JSON**: `http://localhost:8000/openapi.json`
 
 ### Key Endpoints
 
@@ -262,13 +282,13 @@ OpenAPI JSON: http://localhost:8000/openapi.json
 ## Keep-Alive System
 
 Free-tier Render services sleep after 15 minutes of inactivity, and Neon
-PostgreSQL compute pauses on idle. To ensure the live demo is always
-responsive during the review, a triple-redundant keep-alive mechanism was
+PostgreSQL compute pauses on idle. To ensure the live demo at [https://claim-desk-dc3a.onrender.com/](https://claim-desk-dc3a.onrender.com/) is always
+responsive during review, a triple-redundant keep-alive mechanism was
 implemented:
 
-| Layer | Mechanism | Interval |
+| Layer | Mechanism | Target / Interval |
 |---|---|---|
-| 1 — Health endpoint | `GET /api/health` runs `SELECT 1` against Neon Postgres, resetting both Render's idle timer and Neon's compute pause simultaneously | On demand |
+| 1 — Health endpoint | `GET /api/health` runs `SELECT 1` against Neon Postgres, resetting both Render's idle timer and Neon's compute pause simultaneously | `https://claim-desk-dc3a.onrender.com/api/health` (On demand) |
 | 2 — In-app worker | FastAPI background worker auto-detects `RENDER_EXTERNAL_URL` and pings `/api/health` on a loop | Every 13 min |
 | 3 — GitHub Actions cron | `.github/workflows/keep-alive.yml` curls the live URL from GitHub's infrastructure | Every 14 min |
 
