@@ -21,9 +21,6 @@ SQLAlchemy ORM manages a PostgreSQL database; SQLite is used for local dev & tes
 All RBAC logic lives in one file (`permissions.py`) — the UI renders only what the server authorises.  
 The AI review loop calls Gemini / OpenRouter with declared tools; each tool enforces the same RBAC predicates.
 
-![System Architecture](docs/images/claimdesk_architecture_updated.png)
-
-<details>
 <summary>View Architecture Diagram (Mermaid)</summary>
 
 ```mermaid
@@ -67,15 +64,13 @@ flowchart TD
     class AIRouter,AIAgent ai;
     class Client,LLM,DB ext;
 ```
-</details>
+
 
 ---
 
 ## Database Schema (ER Diagram)
 
-![ER Diagram](docs/images/claimdesk_er_fixed.png)
 
-<details>
 <summary>View Entity-Relationship Diagram (Mermaid)</summary>
 
 ```mermaid
@@ -119,7 +114,6 @@ erDiagram
     users ||--o{ ai_reviews : "requests"
     claims ||--o{ ai_reviews : "has (1:N)"
 ```
-</details>
 
 
 ---
