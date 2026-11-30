@@ -5,6 +5,7 @@ import LoginPage from "./pages/LoginPage.jsx";
 import ClaimsListPage from "./pages/ClaimsListPage.jsx";
 import NewClaimPage from "./pages/NewClaimPage.jsx";
 import ClaimDetailPage from "./pages/ClaimDetailPage.jsx";
+import UsersPage from "./pages/UsersPage.jsx";
 
 function PrivateRoute({ token, children }) {
   const currentToken = token || sessionStorage.getItem("token");
@@ -25,6 +26,7 @@ function AuthenticatedLayout({ token, onLogout }) {
             <Route path="/claims" element={<Navigate to="/" replace />} />
             <Route path="/claims/new" element={<NewClaimPage />} />
             <Route path="/claims/:id" element={<ClaimDetailPage />} />
+            <Route path="/users" element={<UsersPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

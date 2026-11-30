@@ -24,7 +24,26 @@ export default function Navbar({ onLogout }) {
 
   return (
     <header className="navbar">
-      <Link to="/" className="navbar-brand">ClaimDesk</Link>
+      <div style={{ display: "flex", alignItems: "center", gap: "1.25rem" }}>
+        <Link to="/" className="navbar-brand">ClaimDesk</Link>
+        {user?.role === "ADMIN" && (
+          <Link
+            to="/users"
+            style={{
+              color: "var(--color-text)",
+              textDecoration: "none",
+              fontSize: "0.88rem",
+              fontWeight: 600,
+              padding: "4px 8px",
+              borderRadius: "4px",
+              background: "var(--color-surface)",
+              border: "1px solid var(--color-border)",
+            }}
+          >
+            Manage Users
+          </Link>
+        )}
+      </div>
       <div className="navbar-right">
         {user && (
           <span className="navbar-user">

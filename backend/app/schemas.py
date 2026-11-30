@@ -43,6 +43,31 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class UserCreate(BaseModel):
+    name: str = Field(..., min_length=1)
+    email: str = Field(..., min_length=3)
+    password: str = Field(..., min_length=8)
+    role: str
+    manager_id: Optional[int] = None
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Name cannot be empty")
+        return v.strip()
+
+    @field_validator("role")
+    @classmethod
+    def validate_role(cls, v: str) -> str:
+        valid_roles = ["EMPLOYEE", "MANAGER", "FINANCE"]
+        if v == "ADMIN":
+            raise ValueError("Cannot create users with role ADMIN")
+        if v not in valid_roles:
+            raise ValueError(f"Invalid role string '{v}'. Must be one of: {', '.join(valid_roles)}")
+        return v
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

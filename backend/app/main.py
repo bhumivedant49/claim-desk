@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import Base, SessionLocal, engine, get_db
 from app.errors import register_error_handlers
-from app.routers import auth, claims, ai_review
+from app.routers import auth, claims, ai_review, users
 from app.seed import seed_database
 
 logger = logging.getLogger("claimdesk.main")
@@ -104,6 +104,7 @@ def health_check(db: Session = Depends(get_db)):
 app.include_router(auth.router, prefix="/api")
 app.include_router(claims.router, prefix="/api")
 app.include_router(ai_review.router, prefix="/api")
+app.include_router(users.router, prefix="/api")
 
 
 

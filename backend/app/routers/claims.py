@@ -34,9 +34,13 @@ def create_claim(
 ):
     """Submit a new expense claim.
 
-    All users can submit claims for themselves.
+    All non-admin users can submit claims for themselves.
     Status defaults to SUBMITTED.
+    Admins cannot submit claims.
     """
+    if current_user.role == "ADMIN":
+        raise AppException(403, "FORBIDDEN", "Admins cannot submit claims")
+
     claim = Claim(
         owner_id=current_user.id,
         category=claim_in.category.value,
