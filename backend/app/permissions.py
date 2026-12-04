@@ -12,7 +12,7 @@ def can_view(user: User, claim: Claim) -> bool:
     - user is the owner
     - user is a MANAGER and the owner reports to user (owner.manager_id == user.id)
     - user is FINANCE and claim status is APPROVED or PAID
-    - user is ADMIN and the owner has no manager (owner.manager_id is None)
+    - user is ADMIN and the owner has no manager (owner.manager_id is None) or reports to user (owner.manager_id == user.id)
     """
     if claim.owner_id == user.id:
         return True
@@ -26,7 +26,7 @@ def can_view(user: User, claim: Claim) -> bool:
         return claim.status in ["APPROVED", "PAID"]
 
     if user.role == "ADMIN":
-        return owner_manager_id is None
+        return owner_manager_id is None or owner_manager_id == user.id
 
     return False
 
@@ -36,7 +36,7 @@ def can_decide(user: User, claim: Claim) -> bool:
 
     - Cannot approve or reject own claim.
     - MANAGER can decide claims of direct reports (owner.manager_id == user.id).
-    - ADMIN can decide claims of users with no manager (owner.manager_id is None).
+    - ADMIN can decide claims of users with no manager (owner.manager_id is None) or direct reports (owner.manager_id == user.id).
     - Other roles cannot decide.
     """
     if claim.owner_id == user.id:
@@ -48,7 +48,7 @@ def can_decide(user: User, claim: Claim) -> bool:
         return owner_manager_id == user.id
 
     if user.role == "ADMIN":
-        return owner_manager_id is None
+        return owner_manager_id is None or owner_manager_id == user.id
 
     return False
 
@@ -90,7 +90,11 @@ def visible_claims_query(user: User, query: Query) -> Query:
 
     if user.role == "ADMIN":
         return query.join(Claim.owner).filter(
-            or_(Claim.owner_id == user.id, User.manager_id.is_(None))
+            or_(
+                Claim.owner_id == user.id,
+                User.manager_id.is_(None),
+                User.manager_id == user.id,
+            )
         )
 
     return query.filter(Claim.owner_id == user.id)

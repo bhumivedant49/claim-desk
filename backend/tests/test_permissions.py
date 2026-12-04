@@ -59,6 +59,45 @@ def test_admin_permissions(db):
     assert can_pay(asha, neha_claim) is False
 
 
+def test_admin_permissions_direct_reports(db):
+    from app.auth import hash_password
+    import datetime
+
+    asha = db.query(User).filter(User.email == "asha@claimdesk.test").first()
+
+    direct_report = User(
+        name="Direct Report",
+        email="direct_report_perm@claimdesk.test",
+        password_hash=hash_password("Demo@12345"),
+        role="EMPLOYEE",
+        manager_id=asha.id,
+    )
+    db.add(direct_report)
+    db.commit()
+    db.refresh(direct_report)
+
+    claim = Claim(
+        owner_id=direct_report.id,
+        category="CLIENT_ENTERTAINMENT",
+        amount=1500.0,
+        expense_date=datetime.date(2026, 11, 20),
+        merchant="Taj",
+        description="Client dinner",
+        status="SUBMITTED",
+    )
+    db.add(claim)
+    db.commit()
+    db.refresh(claim)
+
+    assert can_view(asha, claim) is True
+    assert can_decide(asha, claim) is True
+    assert can_pay(asha, claim) is False
+
+    db.delete(claim)
+    db.delete(direct_report)
+    db.commit()
+
+
 def test_finance_permissions(db):
     meera = db.query(User).filter(User.email == "meera@claimdesk.test").first()
     priya = db.query(User).filter(User.email == "priya@claimdesk.test").first()

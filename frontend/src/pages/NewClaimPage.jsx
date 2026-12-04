@@ -47,7 +47,11 @@ export default function NewClaimPage() {
         <label>
           Category
           <select value={form.category} onChange={(e) => set("category", e.target.value)} required>
-            {CATEGORIES.map((c) => <option key={c}>{c.replace("_", " ")}</option>)}
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c.replace("_", " ")}
+              </option>
+            ))}
           </select>
         </label>
 

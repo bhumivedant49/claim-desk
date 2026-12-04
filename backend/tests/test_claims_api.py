@@ -299,3 +299,97 @@ def test_claims_summary_finance_visibility(client, auth_headers, db):
     claim7.decided_by_id = None
     claim7.decided_at = None
     db.commit()
+
+
+def test_admin_sees_and_decides_default_manager_claims_and_client_entertainment(client, auth_headers, db):
+    from app.models import User
+
+    asha_headers = auth_headers("asha@claimdesk.test")
+
+    summary_before = client.get("/api/claims/summary", headers=asha_headers).json()
+
+    # Admin creates a new employee without manager_id -> defaults to Asha Kapoor
+    create_user_resp = client.post(
+        "/api/users",
+        headers=asha_headers,
+        json={
+            "name": "Ravi Verma",
+            "email": "ravi@claimdesk.test",
+            "password": "Password123!",
+            "role": "EMPLOYEE",
+            "manager_id": None,
+        },
+    )
+    assert create_user_resp.status_code == 201
+    asha_me = client.get("/api/auth/me", headers=asha_headers).json()
+    assert create_user_resp.json()["manager_id"] == asha_me["id"]
+
+    ravi_headers = auth_headers("ravi@claimdesk.test")
+
+    # Ravi submits two claims, including CLIENT_ENTERTAINMENT
+    claim_ent_resp = client.post(
+        "/api/claims",
+        headers=ravi_headers,
+        json={
+            "category": "CLIENT_ENTERTAINMENT",
+            "amount": 2500.00,
+            "expense_date": "2026-11-25",
+            "merchant": "The Table",
+            "description": "Client lunch",
+            "receipt_attached": True,
+        },
+    )
+    assert claim_ent_resp.status_code == 201
+    c1_id = claim_ent_resp.json()["id"]
+    assert claim_ent_resp.json()["category"] == "CLIENT_ENTERTAINMENT"
+
+    claim_meal_resp = client.post(
+        "/api/claims",
+        headers=ravi_headers,
+        json={
+            "category": "MEALS",
+            "amount": 400.00,
+            "expense_date": "2026-11-26",
+            "merchant": "Cafe",
+            "description": "Team coffee",
+            "receipt_attached": False,
+        },
+    )
+    assert claim_meal_resp.status_code == 201
+    c2_id = claim_meal_resp.json()["id"]
+
+    # Asha's dashboard list and summary must include both claims
+    asha_list = client.get("/api/claims", headers=asha_headers)
+    assert asha_list.status_code == 200
+    asha_claim_ids = [c["id"] for c in asha_list.json()]
+    assert c1_id in asha_claim_ids
+    assert c2_id in asha_claim_ids
+
+    summary_after = client.get("/api/claims/summary", headers=asha_headers).json()
+    assert summary_after["all"]["count"] == summary_before["all"]["count"] + 2
+    assert summary_after["SUBMITTED"]["count"] == summary_before["SUBMITTED"]["count"] + 2
+
+    # Asha can view detail and sees approve/reject/ai_review in allowed_actions
+    detail_resp = client.get(f"/api/claims/{c1_id}", headers=asha_headers)
+    assert detail_resp.status_code == 200
+    assert "approve" in detail_resp.json()["allowed_actions"]
+    assert "reject" in detail_resp.json()["allowed_actions"]
+    assert "ai_review" in detail_resp.json()["allowed_actions"]
+
+    # Asha can approve c1 and reject c2
+    approve_resp = client.post(f"/api/claims/{c1_id}/approve", headers=asha_headers)
+    assert approve_resp.status_code == 200
+    assert approve_resp.json()["status"] == "APPROVED"
+
+    reject_resp = client.post(
+        f"/api/claims/{c2_id}/reject",
+        headers=asha_headers,
+        json={"reason": "Missing details"},
+    )
+    assert reject_resp.status_code == 200
+    assert reject_resp.json()["status"] == "REJECTED"
+
+    # Cleanup
+    db.query(Claim).filter(Claim.id.in_([c1_id, c2_id])).delete(synchronize_session=False)
+    db.query(User).filter(User.email == "ravi@claimdesk.test").delete(synchronize_session=False)
+    db.commit()
